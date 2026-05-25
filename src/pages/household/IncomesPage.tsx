@@ -1,19 +1,21 @@
 import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ChevronLeft, Plus } from 'lucide-react'
+import { ChevronLeft, FileImage, Plus } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
 import { PageHeader } from '../../components/PageHeader'
 import { CompactFilterBar, FilterSheet } from '../../components/FilterSheet'
 import { FundBadge } from '../../components/FundBadge'
+import { StatusBadge } from '../../components/StatusBadge'
+import { SoftButton } from '../../components/SoftButton'
 import { useAuth } from '../../context/AuthContext'
-import { fetchIncomes } from '../../api/data'
+import { fetchCapitaIncomes, fetchIncomes } from '../../api/data'
 import { useFetch } from '../../hooks/useFetch'
 import { SkeletonListContent } from '../../components/skeleton'
-import { formatTomanWithSuffix, fundLabels } from '../../utils/format'
+import { formatTomanWithSuffix, fundLabels, statusLabels } from '../../utils/format'
 import { ShamsiDate } from '../../components/ShamsiDate'
 import { homeBackPath, parseFundParam } from '../../utils/fundParams'
 import { incomeScopeLabels } from '../../utils/incomeScope'
-import type { Fund, IncomeScopeType } from '../../types'
+import type { Fund, IncomeScopeType, PaymentStatus } from '../../types'
 
 const scopeOptions = [
   { value: 'all', label: 'همه' },
@@ -26,108 +28,212 @@ const fundOptions = [
   { value: 'mosque', label: 'مسجد' },
 ]
 
+const statusOptions = [
+  { value: 'all', label: 'همه وضعیت‌ها' },
+  { value: 'pending', label: 'در انتظار' },
+  { value: 'approved', label: 'تایید شده' },
+  { value: 'rejected', label: 'رد شده' },
+]
+
 export function IncomesPage() {
   const { role } = useAuth()
   const [searchParams] = useSearchParams()
-  const defaultScope = 'all'
+  const defaultScope = role === 'household' ? 'mine' : 'all'
   const initialFund = parseFundParam(searchParams.get('fund'))
+  const initialStatus = searchParams.get('status') ?? 'all'
 
-  const [scope, setScope] = useState(defaultScope)
+  const [view, setView] = useState<'cash' | 'capita'>(
+    searchParams.get('view') === 'capita' ? 'capita' : 'cash',
+  )
+  const [scope, setScope] = useState(
+    searchParams.get('scope') === 'mine' ? 'mine' : defaultScope,
+  )
   const [fund, setFund] = useState<string>(initialFund)
+  const [status, setStatus] = useState(initialStatus)
   const [sheetOpen, setSheetOpen] = useState(false)
 
   const [draftScope, setDraftScope] = useState(scope)
   const [draftFund, setDraftFund] = useState(fund)
+  const [draftStatus, setDraftStatus] = useState(status)
 
   const openSheet = () => {
     setDraftScope(scope)
     setDraftFund(fund)
+    setDraftStatus(status)
     setSheetOpen(true)
   }
 
   const applyFilters = () => {
     setScope(draftScope)
     setFund(draftFund)
+    setStatus(draftStatus)
     setSheetOpen(false)
   }
 
   const resetFilters = () => {
     setDraftScope(defaultScope)
     setDraftFund('all')
+    setDraftStatus('all')
   }
 
   const resetAll = () => {
     setScope(defaultScope)
     setFund('all')
+    setStatus('all')
     setDraftScope(defaultScope)
     setDraftFund('all')
+    setDraftStatus('all')
   }
 
   const queryParams = useMemo(() => {
     const p = new URLSearchParams()
     if (scope === 'mine') p.set('scope', 'mine')
     if (fund !== 'all') p.set('fund', fund)
+    if (view === 'cash' && status !== 'all') p.set('status', status)
     return p
-  }, [scope, fund])
+  }, [scope, fund, status, view])
+
+  const capitaParams = useMemo(() => {
+    const p = new URLSearchParams()
+    if (fund !== 'all') p.set('fund', fund)
+    return p
+  }, [fund])
 
   const { data, loading } = useFetch(
-    () => fetchIncomes(queryParams).then((r) => r.data),
-    [scope, fund],
+    () =>
+      view === 'capita'
+        ? fetchCapitaIncomes(capitaParams).then((r) => r.data)
+        : fetchIncomes(queryParams).then((r) => r.data),
+    [scope, fund, status, view, capitaParams],
   )
   const filtered = data ?? []
 
-  const activeCount = [scope !== defaultScope, fund !== 'all'].filter(Boolean).length
+  const activeCount = [
+    scope !== defaultScope,
+    fund !== 'all',
+    view === 'cash' && status !== 'all',
+  ].filter(Boolean).length
 
   const activeFilters = [
     scope !== defaultScope
-      ? { key: 'scope', label: 'فقط من', onRemove: () => setScope(defaultScope) }
+      ? { key: 'scope', label: scopeOptions.find((o) => o.value === scope)?.label ?? '', onRemove: () => setScope(defaultScope) }
       : null,
     fund !== 'all'
       ? { key: 'fund', label: fundLabels[fund], onRemove: () => setFund('all') }
+      : null,
+    view === 'cash' && status !== 'all'
+      ? { key: 'status', label: statusLabels[status], onRemove: () => setStatus('all') }
       : null,
   ].filter(Boolean) as { key: string; label: string; onRemove: () => void }[]
 
   const backTo = homeBackPath(searchParams.get('from'), role === 'council' ? 'council' : 'household')
 
+  const pageTitle =
+    view === 'capita'
+      ? role === 'council'
+        ? 'سرانه‌های گروه'
+        : 'سرانه گروه من'
+      : 'درآمد'
+
   return (
     <AppShell>
       <PageHeader
-        title="درآمد و واریزی"
+        title={pageTitle}
         backTo={searchParams.get('from') === 'home' ? backTo : undefined}
         action={
           role === 'council' ? (
-            <Link to="/council/incomes/new" className="text-primary">
+            <div className="flex items-center gap-2">
+              <Link to="/council/payments/new" className="text-primary" title="ثبت واریزی">
+                <Plus className="h-6 w-6" />
+              </Link>
+            </div>
+          ) : (
+            <Link to="/payments/new" className="text-primary">
               <Plus className="h-6 w-6" />
             </Link>
-          ) : undefined
+          )
         }
       />
 
-      <div className="space-y-4 px-4 py-4">
+      <div className="space-y-4 px-4 py-4 pb-28">
+        <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => setView('cash')}
+              className={`min-h-10 rounded-xl border px-2 text-sm font-medium ${
+                view === 'cash'
+                  ? 'border-primary bg-primary-light text-primary'
+                  : 'border-border text-text-muted'
+              }`}
+            >
+              درآمد
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('capita')}
+              className={`min-h-10 rounded-xl border px-2 text-sm font-medium ${
+                view === 'capita'
+                  ? 'border-primary bg-primary-light text-primary'
+                  : 'border-border text-text-muted'
+              }`}
+            >
+              سرانه گروه
+            </button>
+          </div>
+
+        {view === 'cash' && (
+          <p className="text-xs text-text-muted">
+            {role === 'council'
+              ? 'واریزی خانوارها و درآمدهای ثبت‌شده. سرانهٔ گروه در تب جداست.'
+              : 'واریزی‌های شما و درآمدهای مرتبط. سرانه گروهتان را در تب «سرانه گروه» ببینید.'}
+          </p>
+        )}
+
+        {view === 'capita' && role === 'household' && (
+          <p className="text-xs text-text-muted">
+            سرانه‌های ماهانه گروهی که عضو آن هستید. با لمس هر مورد وضعیت خود و دیگر اعضا را می‌بینید.
+          </p>
+        )}
+
+        {view === 'capita' && role === 'council' && (
+          <Link
+            to="/council/incomes/new"
+            className="flex min-h-11 items-center justify-center rounded-xl border border-primary bg-primary-light text-sm font-medium text-primary"
+          >
+            ثبت سرانه ماهانه جدید
+          </Link>
+        )}
+
         <CompactFilterBar
           resultCount={filtered.length}
-          resultLabel="درآمد"
+          resultLabel={view === 'capita' ? 'سرانه' : 'مورد'}
           activeFilters={activeFilters}
           activeCount={activeCount}
           onOpenFilters={openSheet}
         />
 
         {loading ? (
-          <SkeletonListContent variant="income" count={4} />
+          <SkeletonListContent variant="transaction" count={4} />
         ) : (
           <>
             <div className="space-y-3">
               {filtered.map((item) => {
                 const detailLink =
-                  role === 'council' &&
                   item.sourceType === 'income' &&
-                  item.hasCollectionDetail
-                    ? `/council/incomes/${item.id}`
+                  (item.hasCollectionDetail || view === 'capita')
+                    ? `/incomes/${item.id}`
                     : null
+                const isPayment = item.sourceType === 'payment'
+
                 const card = (
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold">{item.title}</h3>
+                      {scope === 'all' && isPayment && item.userName && (
+                        <p className="font-semibold">{item.userName}</p>
+                      )}
+                      <h3 className={scope === 'all' && isPayment && item.userName ? 'mt-0.5 text-sm font-medium' : 'font-semibold'}>
+                        {item.title}
+                      </h3>
                       {item.collectionStats && item.sourceType === 'income' ? (
                         <p className="mt-2 text-lg font-semibold text-primary">
                           {formatTomanWithSuffix(item.collectionStats.totalCollected)}
@@ -141,58 +247,41 @@ export function IncomesPage() {
                           {formatTomanWithSuffix(item.amount)}
                         </p>
                       )}
-                      {item.sourceType === 'income' && (
+                      {item.sourceType === 'income' && view === 'capita' && (
                         <p className="mt-1 text-xs text-text-muted">
                           {item.periodLabel && `${item.periodLabel} · `}
-                          {item.userGroupName ?? (item.scopeType ? incomeScopeLabels[item.scopeType as IncomeScopeType] : '')}
+                          {item.userGroupName}
                           {item.collectionStats && (
                             <> · {item.collectionStats.paidCount}/{item.collectionStats.memberCount ?? '—'} پرداخت</>
                           )}
                         </p>
                       )}
+                      {item.sourceType === 'income' && view === 'cash' && item.scopeType && (
+                        <p className="mt-1 text-xs text-text-muted">
+                          {incomeScopeLabels[item.scopeType as IncomeScopeType]}
+                        </p>
+                      )}
                     </div>
-                    <div className="flex flex-col items-end gap-2">
+                    <div className="flex shrink-0 flex-col items-end gap-2">
                       <span className="text-xs text-text-muted">
                         <ShamsiDate value={item.date} />
                       </span>
                       <div className="flex flex-wrap justify-end gap-1">
+                        {isPayment && item.paymentStatus && (
+                          <StatusBadge status={item.paymentStatus as PaymentStatus} />
+                        )}
                         <FundBadge fund={item.fund as Fund} />
-                        {item.sourceType === 'payment' ? (
-                          <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs text-primary">
-                            واریزی
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-background px-2 py-0.5 text-xs text-text-muted">
-                            ثبت درآمد
-                          </span>
-                        )}
-                        {item.isGroupCapita && (
-                          <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs text-primary">
-                            سرانه گروه
-                          </span>
-                        )}
-                        {item.hasCollectionDetail && !item.isGroupCapita && (
-                          <span className="rounded-full bg-primary-light px-2 py-0.5 text-xs text-primary">
-                            پیگیری واریز
-                          </span>
-                        )}
-                        {item.userId && scope === 'all' && item.userName && (
-                          <span className="rounded-full bg-background px-2 py-0.5 text-xs text-text-muted">
-                            {item.userName}
-                          </span>
-                        )}
-                        {item.userId && scope === 'mine' && (
-                          <span className="rounded-full bg-background px-2 py-0.5 text-xs text-text-muted">
-                            من
+                        {item.hasReceipt && (
+                          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-background">
+                            <FileImage className="h-4 w-4 text-text-muted" />
                           </span>
                         )}
                       </div>
-                      {detailLink && (
-                        <ChevronLeft className="h-5 w-5 text-text-muted" />
-                      )}
+                      {detailLink && <ChevronLeft className="h-5 w-5 text-text-muted" />}
                     </div>
                   </div>
                 )
+
                 return detailLink ? (
                   <Link
                     key={`${item.sourceType ?? 'income'}-${item.id}`}
@@ -214,7 +303,7 @@ export function IncomesPage() {
 
             {filtered.length === 0 && (
               <div className="py-12 text-center">
-                <p className="text-text-muted">درآمدی ثبت نشده</p>
+                <p className="text-text-muted">موردی ثبت نشده</p>
                 {activeCount > 0 && (
                   <button type="button" onClick={resetAll} className="mt-3 text-sm text-primary">
                     پاک کردن فیلترها
@@ -228,15 +317,42 @@ export function IncomesPage() {
 
       <FilterSheet
         open={sheetOpen}
-        title="فیلتر درآمدها"
+        title="فیلتر"
         groups={[
-          { id: 'scope', label: 'محدوده', options: scopeOptions, value: draftScope, onChange: setDraftScope },
+          ...(view === 'cash' && role === 'council'
+            ? [{ id: 'scope', label: 'محدوده', options: scopeOptions, value: draftScope, onChange: setDraftScope }]
+            : []),
           { id: 'fund', label: 'صندوق', options: fundOptions, value: draftFund, onChange: setDraftFund },
+          ...(view === 'cash'
+            ? [{ id: 'status', label: 'وضعیت واریزی', options: statusOptions, value: draftStatus, onChange: setDraftStatus }]
+            : []),
         ]}
         onClose={() => setSheetOpen(false)}
         onReset={resetFilters}
         onApply={applyFilters}
       />
+
+      {(view === 'cash' || (view === 'capita' && role === 'household')) && (
+        <div className="fixed bottom-20 left-0 right-0 mx-auto max-w-[556px] px-4">
+          {role === 'council' ? (
+            <div className="grid grid-cols-2 gap-2">
+              <Link to="/council/payments/new">
+                <SoftButton className="text-sm">ثبت واریزی</SoftButton>
+              </Link>
+              <Link to="/council/incomes/new">
+                <SoftButton className="text-sm">ثبت درآمد/سرانه</SoftButton>
+              </Link>
+            </div>
+          ) : view === 'cash' ? (
+            <Link to="/payments/new">
+              <SoftButton>
+                <Plus className="h-5 w-5" />
+                ثبت واریزی
+              </SoftButton>
+            </Link>
+          ) : null}
+        </div>
+      )}
     </AppShell>
   )
 }

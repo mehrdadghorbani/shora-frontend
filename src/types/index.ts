@@ -92,6 +92,9 @@ export interface Income {
   hasCollectionDetail?: boolean
   isGroupCapita?: boolean
   collectionStats?: IncomeCollectionStats
+  /** Present when sourceType is payment. */
+  paymentStatus?: PaymentStatus
+  hasReceipt?: boolean
 }
 
 export interface IncomeCollectionMember {

@@ -4,7 +4,8 @@ import { Save, Trash2 } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
 import { PageHeader } from '../../components/PageHeader'
 import { FormErrorBanner } from '../../components/FormErrorBanner'
-import { FormField, fieldInputClass } from '../../components/FormField'
+import { FormField } from '../../components/FormField'
+import { fieldInputClass } from '../../components/formFieldStyles'
 import { SoftButton } from '../../components/SoftButton'
 import {
   createUserGroup,

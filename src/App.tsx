@@ -88,6 +88,14 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/incomes/:id"
+          element={
+            <RequireAuth>
+              <IncomeDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/expenses"
           element={
             <RequireAuth role="household">

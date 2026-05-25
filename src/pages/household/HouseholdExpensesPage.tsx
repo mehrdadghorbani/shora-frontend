@@ -75,7 +75,7 @@ export function HouseholdExpensesPage() {
       <PageHeader
         title="هزینه‌ها"
         subtitle={subtitle}
-        backTo={searchParams.get('from') === 'home' ? backTo : '/reports'}
+        backTo={searchParams.get('from') === 'home' ? backTo : undefined}
       />
 
       <div className="space-y-4 px-4 py-4">

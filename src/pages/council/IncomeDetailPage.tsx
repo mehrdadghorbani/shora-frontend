@@ -4,6 +4,8 @@ import { Plus } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
 import { PageHeader } from '../../components/PageHeader'
 import { FundBadge } from '../../components/FundBadge'
+import { SoftButton } from '../../components/SoftButton'
+import { useAuth } from '../../context/AuthContext'
 import { fetchIncome } from '../../api/data'
 import { useFetch } from '../../hooks/useFetch'
 import { SkeletonListContent } from '../../components/skeleton'
@@ -21,23 +23,28 @@ type MemberFilter = 'all' | 'paid' | 'unpaid'
 
 export function IncomeDetailPage() {
   const { id } = useParams()
+  const { user, role } = useAuth()
   const incomeId = Number(id)
+  const isCouncil = role === 'council'
   const [filter, setFilter] = useState<MemberFilter>('all')
 
   const { data, loading } = useFetch(() => fetchIncome(incomeId), [id])
 
   const filteredMembers = useMemo(() => {
     if (!data?.collection) return []
-    const members = data.collection.members
+    let members = data.collection.members
+    if (!isCouncil && user?.id) {
+      members = members.filter((m) => m.user.id !== user.id)
+    }
     if (filter === 'paid') return members.filter((m) => m.status === 'paid')
     if (filter === 'unpaid') return members.filter((m) => m.status !== 'paid')
     return members
-  }, [data, filter])
+  }, [data, filter, isCouncil, user?.id])
 
   if (loading || !data) {
     return (
       <AppShell>
-        <PageHeader title="جزئیات سرانه" backTo="/incomes" />
+        <PageHeader title="جزئیات سرانه" backTo="/incomes?view=capita" />
         <SkeletonListContent variant="household" count={4} withFilter={false} />
       </AppShell>
     )
@@ -48,12 +55,43 @@ export function IncomeDetailPage() {
   const collected = stats?.totalCollected ?? 0
   const expected = stats?.totalExpected ?? income.amount
   const progress = expected > 0 ? Math.min(100, Math.round((collected / expected) * 100)) : 0
+  const myRow = collection?.members.find((m) => m.user.id === user?.id)
+  const backTo = '/incomes?view=capita'
 
   return (
     <AppShell>
-      <PageHeader title={income.title} backTo="/incomes" />
+      <PageHeader title={income.title} backTo={backTo} />
 
       <div className="space-y-4 px-4 py-2">
+        {!isCouncil && myRow && (
+          <div className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+            <p className="text-sm font-medium text-text-muted">وضعیت من</p>
+            <p className="mt-2 text-lg font-semibold">
+              سرانه: {formatTomanWithSuffix(myRow.expectedAmount)}
+            </p>
+            <p className="mt-1 text-sm">
+              واریز شده: {formatTomanWithSuffix(myRow.paidAmount)}
+            </p>
+            <span
+              className={`mt-3 inline-block rounded-full px-3 py-1 text-xs ${statusClass[myRow.status]}`}
+            >
+              {incomeMemberStatusLabels[myRow.status]}
+            </span>
+            {myRow.status !== 'paid' && (
+              <Link
+                to={`/payments/new?incomeId=${income.id}&fund=${income.fund}`}
+                className="mt-4 block"
+              >
+                <SoftButton>
+                  <Plus className="h-5 w-5" />
+                  ثبت واریزی سرانه
+                </SoftButton>
+              </Link>
+            )}
+          </div>
+        )}
+
+        {isCouncil && (
         <div className="rounded-2xl border border-primary/30 bg-primary-light p-4 shadow-sm">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -86,9 +124,11 @@ export function IncomeDetailPage() {
             </div>
           )}
         </div>
+        )}
 
         {collection ? (
           <>
+            {isCouncil && (
             <div className="flex gap-2">
               {(
                 [
@@ -111,6 +151,11 @@ export function IncomeDetailPage() {
                 </button>
               ))}
             </div>
+            )}
+
+            {!isCouncil && (
+              <p className="text-sm text-text-muted">وضعیت سایر اعضای گروه</p>
+            )}
 
             <div className="space-y-2">
               {filteredMembers.map((row) => (
@@ -142,7 +187,7 @@ export function IncomeDetailPage() {
                       {incomeMemberStatusLabels[row.status]}
                     </span>
                   </div>
-                  {row.status !== 'paid' && (
+                  {isCouncil && row.status !== 'paid' && (
                     <Link
                       to={`/council/payments/new?userId=${row.user.id}&incomeId=${income.id}&fund=${income.fund}`}
                       className="mt-3 flex min-h-10 items-center justify-center gap-1 rounded-xl bg-primary-light text-sm font-medium text-primary"

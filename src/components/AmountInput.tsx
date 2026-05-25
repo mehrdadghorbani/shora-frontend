@@ -1,5 +1,5 @@
 import type { InputHTMLAttributes } from 'react'
-import { fieldInputClass } from './FormField'
+import { fieldInputClass } from './formFieldStyles'
 import { formatAmountInput } from '../utils/format'
 
 interface AmountInputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'> {

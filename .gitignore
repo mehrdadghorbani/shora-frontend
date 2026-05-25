@@ -12,6 +12,10 @@ node_modules
 dist-ssr
 *.local
 
+# override محلی (اختیاری)
+.env.development.local
+.env.production.local
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

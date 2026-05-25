@@ -1,6 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import type { LucideIcon } from "lucide-react";
-import { Home, Wallet, BarChart3, FileText, Users } from "lucide-react";
+import { Home, Wallet, Receipt, FileText, Users } from "lucide-react";
 import type { Role } from "../types";
 
 interface NavItem {
@@ -12,14 +12,14 @@ interface NavItem {
 
 const householdNav: NavItem[] = [
   { to: "/", label: "خانه", icon: Home, exact: true },
-  { to: "/payments", label: "واریزی‌ها", icon: Wallet },
-  { to: "/incomes", label: "درآمد", icon: BarChart3 },
+  { to: "/incomes", label: "درآمد", icon: Wallet },
+  { to: "/expenses", label: "هزینه", icon: Receipt },
   { to: "/reports", label: "گزارش", icon: FileText, exact: true },
 ];
 
 const councilNav: NavItem[] = [
   { to: "/council", label: "خانه", icon: Home, exact: true },
-  { to: "/payments", label: "واریزی‌ها", icon: Wallet },
+  { to: "/incomes", label: "درآمد", icon: Wallet },
   { to: "/council/households", label: "خانوارها", icon: Users },
   { to: "/reports", label: "گزارش", icon: FileText, exact: true },
 ];
@@ -35,7 +35,7 @@ export function BottomNav({ role }: { role: Role }) {
 
   return (
     <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 z-50 w-full max-w-[556px] border-t border-border bg-surface">
-      <div className="grid grid-cols-4">
+      <div className={items.length === 3 ? "grid grid-cols-3" : "grid grid-cols-4"}>
         {items.map((item) => {
           const active = isActive(location.pathname, item);
           const Icon = item.icon;

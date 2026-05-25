@@ -12,7 +12,7 @@ import { useFetch } from '../../hooks/useFetch'
 const quickTiles = [
   { to: '/council/households', label: 'خانوارها', icon: Users },
   { to: '/council/user-groups', label: 'گروه‌ها', icon: UsersRound },
-  { to: '/payments', label: 'واریزی‌ها', icon: Wallet },
+  { to: '/incomes', label: 'درآمد', icon: Wallet },
   { to: '/council/expenses', label: 'هزینه‌ها', icon: Receipt },
   { to: '/council/announcements', label: 'پیام‌ها', icon: MessageCircle },
   { to: '/council/performance', label: 'خلاصه عملکرد', icon: BarChart3 },

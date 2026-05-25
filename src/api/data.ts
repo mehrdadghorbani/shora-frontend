@@ -52,6 +52,12 @@ export const fetchPayments = (params: URLSearchParams) =>
   apiFetch<List<Payment>>(`/payments?${params}`)
 export const fetchIncomes = (params: URLSearchParams) =>
   apiFetch<List<Income>>(`/incomes?${params}`)
+
+export const fetchCapitaIncomes = (params: URLSearchParams) => {
+  const p = new URLSearchParams(params)
+  p.set('collections', '1')
+  return apiFetch<List<Income>>(`/incomes?${p}`)
+}
 export const fetchExpenses = (params: URLSearchParams) =>
   apiFetch<List<Expense>>(`/expenses?${params}`)
 export const fetchAnnouncements = () => apiFetch<List<Announcement>>('/announcements')

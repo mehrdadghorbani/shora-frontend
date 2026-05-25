@@ -3,7 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Save, Upload } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
 import { PageHeader } from '../../components/PageHeader'
-import { FormField, inputClass } from '../../components/FormField'
+import { FormField } from '../../components/FormField'
+import { inputClass } from '../../components/formFieldStyles'
 import { SegmentedFund } from '../../components/SegmentedFund'
 import { SoftButton } from '../../components/SoftButton'
 import { createPayment, fetchHouseholds } from '../../api/data'
@@ -45,7 +46,7 @@ export function CouncilPaymentCreatePage() {
       const file = fileRef.current?.files?.[0]
       if (file) fd.append('receipt', file)
       await createPayment(fd)
-      navigate(incomeId ? `/council/incomes/${incomeId}` : '/council/pending')
+      navigate(incomeId ? `/council/incomes/${incomeId}` : '/incomes')
     } finally {
       setSaving(false)
     }
@@ -56,7 +57,7 @@ export function CouncilPaymentCreatePage() {
       <PageHeader
         title="ثبت واریزی برای خانوار"
         subtitle={incomeId ? 'واریزی به این درآمد مرتبط می‌شود' : 'واریزی شورا بلافاصله تایید می‌شود'}
-        backTo={incomeId ? `/council/incomes/${incomeId}` : '/council/pending'}
+        backTo={incomeId ? `/council/incomes/${incomeId}` : '/incomes'}
       />
 
       <div className="space-y-5 px-4 py-6">

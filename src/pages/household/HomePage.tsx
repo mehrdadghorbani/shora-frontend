@@ -48,7 +48,7 @@ export function HomePage() {
           <StatRowCard {...data.myPayments} />
           {data.myPayments.pendingCount > 0 && (
             <Link
-              to="/payments?status=pending"
+              to="/incomes?status=pending"
               className="mt-3 flex items-center gap-2 rounded-full bg-warning-bg px-3 py-2 text-sm text-warning-text"
             >
               <AlertTriangle className="h-4 w-4" />

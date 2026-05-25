@@ -9,7 +9,7 @@ import { fetchPerformance, fetchSettings } from '../../api/data'
 import { useFetch } from '../../hooks/useFetch'
 import { Skeleton, SkeletonListContent, SkeletonStatGrid } from '../../components/skeleton'
 import { formatTomanWithSuffix } from '../../utils/format'
-import { inputClass } from '../../components/FormField'
+import { inputClass } from '../../components/formFieldStyles'
 import {
   buildMonthKey,
   currentJalaliMonthKey,
