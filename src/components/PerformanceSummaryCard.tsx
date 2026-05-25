@@ -1,3 +1,4 @@
+import { ShamsiDate } from './ShamsiDate'
 import type { HouseholdPerformance } from '../types'
 import { formatTomanWithSuffix } from '../utils/format'
 
@@ -15,7 +16,7 @@ export function PerformanceSummaryCard({ data, showName = false }: PerformanceSu
         <h3 className="font-semibold">{user.firstName} {user.lastName}</h3>
       )}
       <p className={`text-xs text-text-muted ${showName ? 'mt-1' : ''}`}>
-        عضو از {user.joinedAt}
+        عضو از <ShamsiDate value={user.joinedAt} />
       </p>
 
       <div className="my-3 h-px bg-border" />
@@ -47,7 +48,7 @@ export function PerformanceSummaryCard({ data, showName = false }: PerformanceSu
 
       {totalDebt === 0 && (
         <p className="mt-3 inline-flex rounded-full bg-success-bg px-3 py-1 text-xs text-green-700">
-          بی‌بدهکار
+          تسویه
         </p>
       )}
     </div>

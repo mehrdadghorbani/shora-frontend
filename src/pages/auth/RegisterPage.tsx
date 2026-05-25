@@ -1,17 +1,36 @@
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Landmark } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
 import { SoftButton } from '../../components/SoftButton'
-import { FormField, inputClass } from '../../components/FormField'
+import { FormField, fieldInputClass } from '../../components/FormField'
+import { FormErrorBanner } from '../../components/FormErrorBanner'
 import { useAuth } from '../../context/AuthContext'
+import { useFormErrors } from '../../hooks/useFormErrors'
 
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { login } = useAuth()
+  const { register } = useAuth()
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [mobile, setMobile] = useState('')
+  const [password, setPassword] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const { formError, hasFieldErrors, clearErrors, clearFieldError, handleSubmitError, getError } = useFormErrors({
+    fieldOrder: ['first_name', 'last_name', 'mobile', 'password'],
+  })
 
-  const handleRegister = () => {
-    login('household')
-    navigate('/')
+  const handleRegister = async () => {
+    clearErrors()
+    setSubmitting(true)
+    try {
+      await register({ mobile: mobile.trim(), password, firstName, lastName })
+      navigate('/')
+    } catch (e) {
+      handleSubmitError(e, 'ثبت‌نام ناموفق بود.')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -26,19 +45,60 @@ export function RegisterPage() {
           </div>
 
           <div className="space-y-4">
-            <FormField label="نام">
-              <input className={inputClass} placeholder="نام" />
+            <FormErrorBanner message={formError} show={!hasFieldErrors} />
+
+            <FormField label="نام" fieldKey="first_name" error={getError('first_name')}>
+              <input
+                className={fieldInputClass(getError('first_name'))}
+                placeholder="نام"
+                value={firstName}
+                onChange={(e) => {
+                  clearFieldError('first_name')
+                  setFirstName(e.target.value)
+                }}
+              />
             </FormField>
-            <FormField label="نام خانوادگی">
-              <input className={inputClass} placeholder="نام خانوادگی" />
+            <FormField label="نام خانوادگی" fieldKey="last_name" error={getError('last_name')}>
+              <input
+                className={fieldInputClass(getError('last_name'))}
+                placeholder="نام خانوادگی"
+                value={lastName}
+                onChange={(e) => {
+                  clearFieldError('last_name')
+                  setLastName(e.target.value)
+                }}
+              />
             </FormField>
-            <FormField label="شماره موبایل">
-              <input className={inputClass} placeholder="09123456789" dir="ltr" />
+            <FormField label="شماره موبایل" fieldKey="mobile" error={getError('mobile')}>
+              <input
+                className={fieldInputClass(getError('mobile'))}
+                placeholder="09123456789"
+                dir="ltr"
+                value={mobile}
+                onChange={(e) => {
+                  clearFieldError('mobile')
+                  setMobile(e.target.value)
+                }}
+              />
             </FormField>
-            <FormField label="رمز عبور">
-              <input type="password" className={inputClass} placeholder="رمز عبور" />
+            <FormField label="رمز عبور" fieldKey="password" error={getError('password')}>
+              <input
+                type="password"
+                className={fieldInputClass(getError('password'))}
+                placeholder="رمز عبور"
+                value={password}
+                onChange={(e) => {
+                  clearFieldError('password')
+                  setPassword(e.target.value)
+                }}
+              />
             </FormField>
-            <SoftButton onClick={handleRegister}>ثبت‌نام</SoftButton>
+
+            <FormErrorBanner message={formError} show={hasFieldErrors} />
+
+            <SoftButton onClick={handleRegister} disabled={submitting}>
+              {submitting ? 'در حال ثبت‌نام…' : 'ثبت‌نام'}
+            </SoftButton>
           </div>
 
           <p className="mt-6 text-center text-sm text-text-muted">

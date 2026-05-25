@@ -1,8 +1,9 @@
-import type { DuePeriod } from '../types'
+import type { DuePeriod, DueStatus } from '../types'
+import { ShamsiDate } from './ShamsiDate'
 import { StatusBadge } from './StatusBadge'
 import { dueTypeLabels } from '../utils/performance'
+import { formatShamsiPeriodKey } from '../utils/jalali'
 import { formatTomanWithSuffix } from '../utils/format'
-import type { DueStatus } from '../types'
 
 export function DuePeriodCard({ period }: { period: DuePeriod }) {
   const remaining = period.amountDue - period.amountPaid
@@ -18,7 +19,7 @@ export function DuePeriodCard({ period }: { period: DuePeriod }) {
             </span>
           </div>
           <p className="mt-1 text-xs text-text-muted">
-            دوره {period.periodKey} · سررسید {period.dueDate}
+            دوره {formatShamsiPeriodKey(period.periodKey)} · سررسید <ShamsiDate value={period.dueDate} />
           </p>
           <div className="mt-3 space-y-1 text-sm">
             <div className="flex justify-between">

@@ -71,7 +71,7 @@ export function FundSummaryCard({
       <div className="grid grid-cols-2 gap-2 text-center">
         <StatLink
           to={incomeLink}
-          label={`درآمد کل ${fundLabel}`}
+          label={`درآمد و واریزی ${fundLabel}`}
           amount={formatToman(data.totalIncome)}
         />
         <StatLink

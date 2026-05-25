@@ -3,18 +3,32 @@ import { Link, useNavigate } from "react-router-dom";
 import { Landmark, Lock, Smartphone } from "lucide-react";
 import { AppShell } from "../../components/AppShell";
 import { SoftButton } from "../../components/SoftButton";
-import { FormField, inputClass } from "../../components/FormField";
+import { FormField, fieldInputClass } from "../../components/FormField";
+import { FormErrorBanner } from "../../components/FormErrorBanner";
 import { useAuth } from "../../context/AuthContext";
-import type { Role } from "../../types";
+import { useFormErrors } from "../../hooks/useFormErrors";
 
 export function LoginPage() {
   const navigate = useNavigate();
   const { login } = useAuth();
-  const [role, setRole] = useState<Role>("household");
+  const [mobile, setMobile] = useState("");
+  const [password, setPassword] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const { formError, hasFieldErrors, clearErrors, clearFieldError, handleSubmitError, getError } = useFormErrors({
+    fieldOrder: ['mobile', 'password'],
+  });
 
-  const handleLogin = () => {
-    login(role);
-    navigate(role === "council" ? "/council" : "/");
+  const handleLogin = async () => {
+    clearErrors();
+    setSubmitting(true);
+    try {
+      const user = await login(mobile.trim(), password);
+      navigate(user.role === "council" ? "/council" : "/");
+    } catch (e) {
+      handleSubmitError(e, "ورود ناموفق بود.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -29,51 +43,47 @@ export function LoginPage() {
           </div>
 
           <div className="space-y-4">
-            <FormField label="شماره موبایل">
+            <FormErrorBanner message={formError} show={!hasFieldErrors} />
+
+            <FormField label="شماره موبایل" fieldKey="mobile" error={getError("mobile")}>
               <div className="relative">
                 <Smartphone className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                 <input
-                  className={`${inputClass} ps-10`}
+                  className={`${fieldInputClass(getError("mobile"))} ps-10`}
                   placeholder="مثال: 09123456789"
                   dir="ltr"
+                  value={mobile}
+                  onChange={(e) => {
+                    clearFieldError("mobile");
+                    setMobile(e.target.value);
+                  }}
+                  autoComplete="tel"
                 />
               </div>
             </FormField>
 
-            <FormField label="رمز عبور">
+            <FormField label="رمز عبور" fieldKey="password" error={getError("password")}>
               <div className="relative">
                 <Lock className="absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" />
                 <input
                   type="password"
-                  className={`${inputClass} ps-10`}
+                  className={`${fieldInputClass(getError("password"))} ps-10`}
                   placeholder="رمز عبور خود را وارد کنید"
+                  value={password}
+                  onChange={(e) => {
+                    clearFieldError("password");
+                    setPassword(e.target.value);
+                  }}
+                  autoComplete="current-password"
                 />
               </div>
             </FormField>
 
-            <div className="rounded-xl bg-background p-3">
-              <p className="mb-2 text-xs text-text-muted">
-                ورود آزمایشی (موکاپ):
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setRole("household")}
-                  className={`min-h-10 rounded-lg text-sm ${role === "household" ? "bg-primary text-white" : "bg-surface border border-border"}`}
-                >
-                  خانوار
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setRole("council")}
-                  className={`min-h-10 rounded-lg text-sm ${role === "council" ? "bg-primary text-white" : "bg-surface border border-border"}`}
-                >
-                  شورا
-                </button>
-              </div>
-            </div>
+            <FormErrorBanner message={formError} show={hasFieldErrors} />
 
-            <SoftButton onClick={handleLogin}>ورود</SoftButton>
+            <SoftButton onClick={handleLogin} disabled={submitting}>
+              {submitting ? "در حال ورود…" : "ورود"}
+            </SoftButton>
           </div>
 
           <div className="my-6 flex items-center gap-3">

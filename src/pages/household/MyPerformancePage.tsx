@@ -4,7 +4,10 @@ import { PageHeader } from '../../components/PageHeader'
 import { PerformanceSummaryCard } from '../../components/PerformanceSummaryCard'
 import { DuePeriodCard } from '../../components/DuePeriodCard'
 import { useAuth } from '../../context/AuthContext'
-import { getDuePeriods, getPerformance } from '../../mock/data'
+import { fetchUserPeriods } from '../../api/data'
+import { useFetch } from '../../hooks/useFetch'
+import { SkeletonMyPerformancePage } from '../../components/skeleton'
+import { ShamsiDate } from '../../components/ShamsiDate'
 import { dueTypeLabels } from '../../utils/performance'
 import type { DueType } from '../../types'
 
@@ -12,10 +15,12 @@ const typeOrder: DueType[] = ['monthly', 'annual', 'one_time']
 
 export function MyPerformancePage() {
   const { user } = useAuth()
-  const performance = user ? getPerformance(user.id) : undefined
-  const periods = user ? getDuePeriods(user.id) : []
+  const { data, loading } = useFetch(
+    () => (user ? fetchUserPeriods(user.id) : Promise.reject(new Error('کاربر یافت نشد'))),
+    [user?.id],
+  )
 
-  if (!user || !performance) {
+  if (!user) {
     return (
       <AppShell>
         <PageHeader title="خلاصه عملکرد من" backTo="/reports" />
@@ -23,6 +28,16 @@ export function MyPerformancePage() {
       </AppShell>
     )
   }
+
+  if (loading || !data) {
+    return (
+      <AppShell>
+        <SkeletonMyPerformancePage />
+      </AppShell>
+    )
+  }
+
+  const { performance, periods } = data
 
   const grouped = typeOrder
     .map((type) => ({
@@ -42,7 +57,7 @@ export function MyPerformancePage() {
 
       <div className="space-y-4 px-4 py-4">
         <div className="rounded-xl bg-primary-light px-3 py-2 text-sm text-primary">
-          عضو از {user.joinedAt} — بدهی‌های قبل از این تاریخ برای شما محاسبه نمی‌شود
+          عضو از <ShamsiDate value={user.joinedAt} /> — بدهی‌های قبل از این تاریخ برای شما محاسبه نمی‌شود
         </div>
 
         <PerformanceSummaryCard data={performance} />

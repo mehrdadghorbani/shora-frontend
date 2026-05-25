@@ -1,13 +1,11 @@
 import type { DuePeriod, HouseholdPerformance, Payment, User, VillagePerformanceStats } from '../types'
 
-/** جمع واریزی‌های تایید‌شده صندوق محل */
 export function computeTotalPaid(userId: number, payments: Payment[]): number {
   return payments
     .filter((p) => p.userId === userId && p.fund === 'place' && p.status === 'approved')
     .reduce((sum, p) => sum + p.amount, 0)
 }
 
-/** جمع بدهکاری = مانده دوره‌های unpaid/partial */
 export function computeTotalDebt(periods: DuePeriod[]): number {
   return periods
     .filter((p) => p.status !== 'paid')

@@ -1,15 +1,18 @@
 import { Link } from 'react-router-dom'
-import { AlertTriangle, Users, Wallet, Receipt, MessageCircle, BarChart3 } from 'lucide-react'
+import { AlertTriangle, Users, UsersRound, Wallet, Receipt, MessageCircle, BarChart3 } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
 import { HomeHeader } from '../../components/HomeHeader'
 import { FundSummaryCard } from '../../components/FundSummaryCard'
 import { SectionTitle } from '../../components/SectionTitle'
 import { useAuth } from '../../context/AuthContext'
-import { mosqueSummary, payments, placeSummary } from '../../mock/data'
+import { fetchDashboard } from '../../api/data'
+import { SkeletonHomeDashboard } from '../../components/skeleton'
+import { useFetch } from '../../hooks/useFetch'
 
 const quickTiles = [
   { to: '/council/households', label: 'خانوارها', icon: Users },
-  { to: '/council/pending', label: 'واریزی‌ها', icon: Wallet },
+  { to: '/council/user-groups', label: 'گروه‌ها', icon: UsersRound },
+  { to: '/payments', label: 'واریزی‌ها', icon: Wallet },
   { to: '/council/expenses', label: 'هزینه‌ها', icon: Receipt },
   { to: '/council/announcements', label: 'پیام‌ها', icon: MessageCircle },
   { to: '/council/performance', label: 'خلاصه عملکرد', icon: BarChart3 },
@@ -17,31 +20,57 @@ const quickTiles = [
 
 export function CouncilHomePage() {
   const { user } = useAuth()
-  const pendingCount = payments.filter((p) => p.status === 'pending').length
+  const { data, loading } = useFetch(fetchDashboard, [])
+
+  if (loading || !data) {
+    return (
+      <AppShell>
+        <SkeletonHomeDashboard council />
+      </AppShell>
+    )
+  }
+
+  const pendingCount = data.pendingPaymentsCount ?? 0
 
   return (
     <AppShell>
-      <HomeHeader firstName={user?.firstName ?? 'مدیر'} />
+      <HomeHeader
+        firstName={user?.firstName ?? 'مدیر'}
+        villageName={data.villageName}
+        settingsTo="/council/settings"
+      />
 
       <div className="space-y-5 px-4 pt-3">
         {pendingCount > 0 && (
           <Link
             to="/council/pending"
-            className="flex items-center gap-2 rounded-xl bg-warning-bg px-4 py-3 text-sm text-warning-text"
+            className="flex items-center justify-between gap-3 rounded-2xl border border-warning-text/20 bg-warning-bg px-4 py-4 shadow-sm"
           >
-            <AlertTriangle className="h-5 w-5" />
-            {pendingCount} واریزی در انتظار تایید
+            <div className="flex items-center gap-3">
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-warning-text/15">
+                <AlertTriangle className="h-5 w-5 text-warning-text" />
+              </span>
+              <div>
+                <p className="font-semibold text-warning-text">نیاز به تایید شورا</p>
+                <p className="mt-0.5 text-sm text-warning-text/90">
+                  {pendingCount} واریزی در صف بررسی
+                </p>
+              </div>
+            </div>
+            <span className="shrink-0 rounded-full bg-warning-text px-3 py-1 text-sm font-bold text-white">
+              {pendingCount}
+            </span>
           </Link>
         )}
 
         <section>
           <SectionTitle icon={Wallet} title="وضعیت مالی محل" />
-          <FundSummaryCard fund="place" fundLabel="محل" data={placeSummary} expensesPath="/council/expenses" />
+          <FundSummaryCard fund="place" fundLabel="محل" data={data.place} expensesPath="/council/expenses" />
         </section>
 
         <section>
           <SectionTitle icon={Wallet} title="وضعیت مالی مسجد" />
-          <FundSummaryCard fund="mosque" fundLabel="مسجد" data={mosqueSummary} expensesPath="/council/expenses" />
+          <FundSummaryCard fund="mosque" fundLabel="مسجد" data={data.mosque} expensesPath="/council/expenses" />
         </section>
 
         <section>
@@ -52,7 +81,7 @@ export function CouncilHomePage() {
                 key={to}
                 to={to}
                 className={`flex min-h-[72px] flex-col items-center justify-center gap-2 rounded-2xl border border-border bg-surface p-4 shadow-sm ${
-                  quickTiles.length === 5 && label === 'خلاصه عملکرد' ? 'col-span-2' : ''
+                  quickTiles.length === 6 && label === 'خلاصه عملکرد' ? 'col-span-2' : ''
                 }`}
               >
                 <Icon className="h-6 w-6 text-primary" />
@@ -60,13 +89,6 @@ export function CouncilHomePage() {
               </Link>
             ))}
           </div>
-        </section>
-
-        <section>
-          <SectionTitle icon={MessageCircle} title="پیام‌ها" action={{ label: 'مدیریت', to: '/council/announcements' }} />
-          <Link to="/council/settings" className="block rounded-xl border border-border bg-surface p-4 text-sm text-primary shadow-sm">
-            تنظیمات شورا
-          </Link>
         </section>
       </div>
     </AppShell>

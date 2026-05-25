@@ -8,6 +8,9 @@ export default defineConfig({
     port: 5172,
     strictPort: true,
     host: '0.0.0.0',
+    proxy: {
+      '/api': 'http://localhost:8000',
+    },
   },
   preview: {
     port: 5172,

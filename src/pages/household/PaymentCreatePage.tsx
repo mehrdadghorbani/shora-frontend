@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Save, Upload } from 'lucide-react'
 import { AppShell } from '../../components/AppShell'
@@ -6,11 +6,35 @@ import { PageHeader } from '../../components/PageHeader'
 import { FormField, inputClass } from '../../components/FormField'
 import { SegmentedFund } from '../../components/SegmentedFund'
 import { SoftButton } from '../../components/SoftButton'
+import { createPayment } from '../../api/data'
+import { AmountInput } from '../../components/AmountInput'
+import { parseAmountInput } from '../../utils/format'
 import type { Fund } from '../../types'
 
 export function PaymentCreatePage() {
   const navigate = useNavigate()
   const [fund, setFund] = useState<Fund | null>(null)
+  const [amount, setAmount] = useState('')
+  const [description, setDescription] = useState('')
+  const [saving, setSaving] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  const submit = async () => {
+    if (!fund) return
+    setSaving(true)
+    try {
+      const fd = new FormData()
+      fd.append('fund', fund)
+      fd.append('amount', String(parseAmountInput(amount)))
+      if (description.trim()) fd.append('description', description.trim())
+      const file = fileRef.current?.files?.[0]
+      if (file) fd.append('receipt', file)
+      await createPayment(fd)
+      navigate('/payments')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <AppShell>
@@ -22,24 +46,26 @@ export function PaymentCreatePage() {
         </FormField>
 
         <FormField label="مبلغ (تومان)" required>
-          <div className="flex overflow-hidden rounded-xl border border-border">
-            <span className="flex items-center border-e border-border bg-background px-3 text-sm text-text-muted">تومان</span>
-            <input className="min-h-12 flex-1 px-4 text-sm outline-none" placeholder="مثال: ۵۰۰,۰۰۰" dir="ltr" />
-          </div>
+          <AmountInput withPrefix value={amount} onChange={setAmount} placeholder="500,000" />
         </FormField>
 
         <FormField label="توضیحات (اختیاری)">
-          <textarea className={`${inputClass} min-h-24 py-3`} placeholder="توضیحات..." />
+          <textarea className={`${inputClass} min-h-24 py-3`} placeholder="توضیحات..." value={description} onChange={(e) => setDescription(e.target.value)} />
         </FormField>
 
         <FormField label="عکس فیش (اختیاری)">
-          <button type="button" className="flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-background text-sm text-text-muted">
+          <input ref={fileRef} type="file" accept="image/*" className="hidden" />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            className="flex min-h-24 w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border bg-background text-sm text-text-muted"
+          >
             <Upload className="h-6 w-6" />
             انتخاب تصویر
           </button>
         </FormField>
 
-        <SoftButton onClick={() => navigate('/payments')}>
+        <SoftButton disabled={saving || !fund || parseAmountInput(amount) < 1} onClick={submit}>
           <Save className="h-5 w-5" />
           ثبت واریزی
         </SoftButton>

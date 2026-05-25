@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { AppShell } from '../../components/AppShell'
 import { PageHeader } from '../../components/PageHeader'
@@ -6,8 +7,11 @@ import { PerformanceSummaryCard } from '../../components/PerformanceSummaryCard'
 import { DuePeriodCard } from '../../components/DuePeriodCard'
 import { FundBadge } from '../../components/FundBadge'
 import { StatusBadge } from '../../components/StatusBadge'
-import { getDuePeriods, getPerformance, getPlacePayments, households } from '../../mock/data'
+import { fetchHouseholds, fetchPayments, fetchUserPeriods } from '../../api/data'
+import { useFetch } from '../../hooks/useFetch'
+import { SkeletonPerformanceDetailPage } from '../../components/skeleton'
 import { dueTypeLabels } from '../../utils/performance'
+import { ShamsiDate } from '../../components/ShamsiDate'
 import { formatTomanWithSuffix } from '../../utils/format'
 import type { DueType } from '../../types'
 
@@ -16,12 +20,43 @@ const typeOrder: DueType[] = ['monthly', 'annual', 'one_time']
 export function PerformanceDetailPage() {
   const { id } = useParams()
   const userId = Number(id)
-  const user = households.find((h) => h.id === userId)
-  const performance = getPerformance(userId)
-  const periods = getDuePeriods(userId)
-  const placePayments = getPlacePayments(userId)
 
-  if (!user || !performance) {
+  const { data: householdsData, loading: householdsLoading } = useFetch(
+    () => fetchHouseholds().then((r) => r.data),
+    [],
+  )
+  const households = householdsData ?? []
+  const { data: periodsData, loading: periodsLoading } = useFetch(
+    () => fetchUserPeriods(userId),
+    [userId],
+  )
+
+  const paymentParams = useMemo(() => {
+    const p = new URLSearchParams()
+    p.set('user_id', String(userId))
+    p.set('status', 'approved')
+    p.set('fund', 'place')
+    return p
+  }, [userId])
+
+  const { data: paymentsData, loading: paymentsLoading } = useFetch(
+    () => fetchPayments(paymentParams).then((r) => r.data),
+    [userId],
+  )
+  const placePayments = paymentsData ?? []
+
+  const user = households.find((h) => h.id === userId)
+  const loading = householdsLoading || periodsLoading || paymentsLoading
+
+  if (loading) {
+    return (
+      <AppShell>
+        <SkeletonPerformanceDetailPage />
+      </AppShell>
+    )
+  }
+
+  if (!user || !periodsData) {
     return (
       <AppShell>
         <PageHeader title="جزئیات" backTo="/council/performance" />
@@ -29,6 +64,8 @@ export function PerformanceDetailPage() {
       </AppShell>
     )
   }
+
+  const { performance, periods } = periodsData
 
   const grouped = typeOrder
     .map((type) => ({
@@ -42,7 +79,11 @@ export function PerformanceDetailPage() {
     <AppShell>
       <PageHeader
         title={`${user.firstName} ${user.lastName}`}
-        subtitle={`عضو از ${user.joinedAt} · دوره‌های قبل از این تاریخ محاسبه نمی‌شود`}
+        subtitle={
+          <>
+            عضو از <ShamsiDate value={user.joinedAt} /> · دوره‌های قبل از این تاریخ محاسبه نمی‌شود
+          </>
+        }
         backTo="/council/performance"
       />
 
@@ -76,7 +117,7 @@ export function PerformanceDetailPage() {
               placePayments.map((p) => (
                 <div key={p.id} className="flex items-center justify-between rounded-xl border border-border bg-surface px-4 py-3 text-sm shadow-sm">
                   <div>
-                    <p>{p.date}</p>
+                    <p><ShamsiDate value={p.date} /></p>
                     {p.description && <p className="text-xs text-text-muted">{p.description}</p>}
                   </div>
                   <div className="flex items-center gap-2">

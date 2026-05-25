@@ -1,36 +1,88 @@
-import { createContext, useContext, useState, type ReactNode } from 'react'
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react'
 import type { Role, User } from '../types'
-import { currentHousehold } from '../mock/data'
+import { fetchMe, loginApi, logoutApi, registerApi } from '../api/auth'
+import { getToken } from '../api/client'
+import { ApiError } from '../api/client'
 
 interface AuthContextValue {
   user: User | null
   role: Role | null
-  login: (role: Role) => void
-  logout: () => void
+  loading: boolean
+  login: (mobile: string, password: string) => Promise<User>
+  register: (payload: {
+    mobile: string
+    password: string
+    firstName: string
+    lastName: string
+  }) => Promise<User>
+  logout: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
-const councilUser: User = {
-  id: 99,
-  role: 'council',
-  mobile: '09120000000',
-  firstName: 'مدیر',
-  lastName: 'شورا',
-  isActive: true,
-}
-
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
+  const [loading, setLoading] = useState(true)
 
-  const login = (role: Role) => {
-    setUser(role === 'council' ? councilUser : currentHousehold)
-  }
+  useEffect(() => {
+    const token = getToken()
+    if (!token) {
+      setLoading(false)
+      return
+    }
 
-  const logout = () => setUser(null)
+    fetchMe()
+      .then(setUser)
+      .catch(() => {
+        logoutApi()
+        setUser(null)
+      })
+      .finally(() => setLoading(false))
+  }, [])
+
+  const login = useCallback(async (mobile: string, password: string) => {
+    const loggedIn = await loginApi(mobile, password)
+    setUser(loggedIn)
+    return loggedIn
+  }, [])
+
+  const register = useCallback(
+    async (payload: {
+      mobile: string
+      password: string
+      firstName: string
+      lastName: string
+    }) => {
+      const registered = await registerApi(payload)
+      setUser(registered)
+      return registered
+    },
+    [],
+  )
+
+  const logout = useCallback(async () => {
+    await logoutApi()
+    setUser(null)
+  }, [])
 
   return (
-    <AuthContext.Provider value={{ user, role: user?.role ?? null, login, logout }}>
+    <AuthContext.Provider
+      value={{
+        user,
+        role: user?.role ?? null,
+        loading,
+        login,
+        register,
+        logout,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   )
@@ -41,3 +93,5 @@ export function useAuth() {
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')
   return ctx
 }
+
+export { ApiError }

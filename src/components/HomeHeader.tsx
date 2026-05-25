@@ -1,19 +1,47 @@
-import { LogOut } from 'lucide-react'
-import { useNavigate } from 'react-router-dom'
-import { MapPin, User } from 'lucide-react'
-import { villageName } from '../mock/data'
+import { Bell, LogOut, MapPin, Settings, User } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 interface HomeHeaderProps {
   firstName: string
+  villageName?: string
+  settingsTo?: string
+  messagesTo?: string
+  unreadMessagesCount?: number
 }
 
-export function HomeHeader({ firstName }: HomeHeaderProps) {
+function HeaderIconLink({
+  to,
+  ariaLabel,
+  children,
+}: {
+  to: string
+  ariaLabel: string
+  children: React.ReactNode
+}) {
+  return (
+    <Link
+      to={to}
+      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60 text-text-muted hover:text-primary"
+      aria-label={ariaLabel}
+    >
+      {children}
+    </Link>
+  )
+}
+
+export function HomeHeader({
+  firstName,
+  villageName = 'شورای اسلامی روستا',
+  settingsTo,
+  messagesTo,
+  unreadMessagesCount = 0,
+}: HomeHeaderProps) {
   const { logout } = useAuth()
   const navigate = useNavigate()
 
-  const handleLogout = () => {
-    logout()
+  const handleLogout = async () => {
+    await logout()
     navigate('/login')
   }
 
@@ -44,14 +72,31 @@ export function HomeHeader({ firstName }: HomeHeaderProps) {
               {villageName}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60 text-text-muted hover:text-danger"
-            aria-label="خروج"
-          >
-            <LogOut className="h-5 w-5" />
-          </button>
+          <div className="flex shrink-0 items-center gap-2">
+            {settingsTo && (
+              <HeaderIconLink to={settingsTo} ariaLabel="تنظیمات شورا">
+                <Settings className="h-5 w-5" />
+              </HeaderIconLink>
+            )}
+            {messagesTo && (
+              <HeaderIconLink to={messagesTo} ariaLabel="پیام‌های شورا">
+                <Bell className="h-5 w-5" />
+                {unreadMessagesCount > 0 && (
+                  <span className="absolute -end-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">
+                    {unreadMessagesCount > 99 ? '99+' : unreadMessagesCount}
+                  </span>
+                )}
+              </HeaderIconLink>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60 text-text-muted hover:text-danger"
+              aria-label="خروج"
+            >
+              <LogOut className="h-5 w-5" />
+            </button>
+          </div>
         </div>
       </div>
 

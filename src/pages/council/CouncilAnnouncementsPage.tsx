@@ -9,9 +9,18 @@ import { AnnouncementCard } from '../../components/AnnouncementCard'
 import { SoftButton } from '../../components/SoftButton'
 import { FormField, inputClass } from '../../components/FormField'
 import { FilterChips } from '../../components/FilterChips'
-import { announcements } from '../../mock/data'
+import { createAnnouncement, fetchAnnouncements } from '../../api/data'
+import { toApiDateString } from '../../utils/jalali'
+import { useFetch } from '../../hooks/useFetch'
+import { SkeletonListContent } from '../../components/skeleton'
 
 export function CouncilAnnouncementsPage() {
+  const { data, loading } = useFetch(
+    () => fetchAnnouncements().then((r) => r.data),
+    [],
+  )
+  const announcements = data ?? []
+
   return (
     <AppShell>
       <PageHeader title="مدیریت پیام‌ها" backTo="/council" />
@@ -24,11 +33,15 @@ export function CouncilAnnouncementsPage() {
           </SoftButton>
         </Link>
 
-        <div className="space-y-3">
-          {announcements.map((item) => (
-            <AnnouncementCard key={item.id} item={item} />
-          ))}
-        </div>
+        {loading ? (
+          <SkeletonListContent variant="announcement" count={3} withFilter={false} />
+        ) : (
+          <div className="space-y-3">
+            {announcements.map((item) => (
+              <AnnouncementCard key={item.id} item={item} />
+            ))}
+          </div>
+        )}
       </div>
     </AppShell>
   )
@@ -37,6 +50,27 @@ export function CouncilAnnouncementsPage() {
 export function AnnouncementCreatePage() {
   const navigate = useNavigate()
   const [type, setType] = useState('announcement')
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [eventDate, setEventDate] = useState('')
+  const [isPinned, setIsPinned] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const submit = async () => {
+    setSaving(true)
+    try {
+      await createAnnouncement({
+        type,
+        title: title.trim(),
+        body: body.trim(),
+        event_date: type === 'event' && eventDate.trim() ? toApiDateString(eventDate) : null,
+        is_pinned: isPinned,
+      })
+      navigate('/council/announcements')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   return (
     <AppShell>
@@ -56,25 +90,25 @@ export function AnnouncementCreatePage() {
         </FormField>
 
         <FormField label="عنوان" required>
-          <input className={inputClass} placeholder="عنوان پیام" />
+          <input className={inputClass} placeholder="عنوان پیام" value={title} onChange={(e) => setTitle(e.target.value)} />
         </FormField>
 
         <FormField label="متن" required>
-          <textarea className={`${inputClass} min-h-32 py-3`} placeholder="متن پیام برای خانوارها..." />
+          <textarea className={`${inputClass} min-h-32 py-3`} placeholder="متن پیام برای خانوارها..." value={body} onChange={(e) => setBody(e.target.value)} />
         </FormField>
 
         {type === 'event' && (
           <FormField label="تاریخ رویداد">
-            <input className={inputClass} placeholder="۱۴۰۴/۰۳/۰۱" />
+            <input className={inputClass} placeholder="۱۴۰۴/۰۳/۰۱" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
           </FormField>
         )}
 
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" className="h-5 w-5 accent-primary" />
+          <input type="checkbox" className="h-5 w-5 accent-primary" checked={isPinned} onChange={(e) => setIsPinned(e.target.checked)} />
           سنجاق در صفحه خانه
         </label>
 
-        <SoftButton onClick={() => navigate('/council/announcements')}>
+        <SoftButton disabled={saving} onClick={submit}>
           <Save className="h-5 w-5" />
           انتشار پیام
         </SoftButton>

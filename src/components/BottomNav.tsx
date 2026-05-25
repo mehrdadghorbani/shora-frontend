@@ -13,13 +13,13 @@ interface NavItem {
 const householdNav: NavItem[] = [
   { to: "/", label: "خانه", icon: Home, exact: true },
   { to: "/payments", label: "واریزی‌ها", icon: Wallet },
-  { to: "/incomes", label: "درآمدها", icon: BarChart3 },
+  { to: "/incomes", label: "درآمد", icon: BarChart3 },
   { to: "/reports", label: "گزارش", icon: FileText, exact: true },
 ];
 
 const councilNav: NavItem[] = [
   { to: "/council", label: "خانه", icon: Home, exact: true },
-  { to: "/council/pending", label: "واریزی‌ها", icon: Wallet },
+  { to: "/payments", label: "واریزی‌ها", icon: Wallet },
   { to: "/council/households", label: "خانوارها", icon: Users },
   { to: "/reports", label: "گزارش", icon: FileText, exact: true },
 ];

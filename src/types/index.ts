@@ -5,6 +5,24 @@ export type DueStatus = 'unpaid' | 'partial' | 'paid'
 export type DueType = 'monthly' | 'annual' | 'one_time'
 export type AnnouncementType = 'event' | 'message' | 'announcement'
 
+export interface UserGroupSummary {
+  id: number
+  name: string
+  groupActivityStartedAt?: string
+}
+
+export interface UserGroupMember extends User {
+  groupActivityStartedAt: string
+}
+
+export interface UserGroup {
+  id: number
+  name: string
+  notes?: string
+  memberCount?: number
+  members?: UserGroupMember[]
+}
+
 export interface User {
   id: number
   role: Role
@@ -15,6 +33,9 @@ export interface User {
   notes?: string
   isActive: boolean
   joinedAt?: string
+  /** Later of joinedAt and group activity start dates (for place-fund accounting). */
+  activityStartAt?: string
+  groups?: UserGroupSummary[]
 }
 
 export interface FundSummary {
@@ -35,14 +56,63 @@ export interface Payment {
   hasReceipt: boolean
 }
 
+export type IncomeSourceType = 'income' | 'payment'
+
+export type IncomeScopeType = 'ancillary' | 'user' | 'all_households' | 'group'
+
+export type IncomeMemberPaymentStatus = 'paid' | 'partial' | 'unpaid'
+
+export interface IncomeCollectionStats {
+  paidCount: number
+  partialCount: number
+  unpaidCount: number
+  totalCollected: number
+  totalExpected: number
+  memberCount?: number
+  expectedPerMember?: number
+}
+
 export interface Income {
   id: number
+  sourceType?: IncomeSourceType
   fund: Fund
+  scopeType?: IncomeScopeType
+  periodKey?: string
+  periodLabel?: string
   title: string
   amount: number
+  amountPerMember?: number
+  expectedPerMember?: number
   date: string
   description?: string
   userId?: number
+  userName?: string
+  userGroupId?: number
+  userGroupName?: string
+  hasCollectionDetail?: boolean
+  isGroupCapita?: boolean
+  collectionStats?: IncomeCollectionStats
+}
+
+export interface IncomeCollectionMember {
+  user: User
+  paidAmount: number
+  expectedAmount: number
+  status: IncomeMemberPaymentStatus
+  paymentIds: number[]
+}
+
+export interface IncomeCollection {
+  expectedPerMember: number | null
+  memberCount: number
+  totalExpected?: number
+  stats: IncomeCollectionStats
+  members: IncomeCollectionMember[]
+}
+
+export interface IncomeDetailData {
+  income: Income
+  collection?: IncomeCollection
 }
 
 export interface Expense {
@@ -64,7 +134,7 @@ export interface Announcement {
   timeAgo: string
 }
 
-/** تعریف پرداخت دوره‌ای — فقط صندوق محل، مبلغ ثابت برای همه */
+/** Recurring due definition (place fund only; same amount for all households). */
 export interface DueDefinition {
   id: number
   type: DueType
@@ -74,7 +144,7 @@ export interface DueDefinition {
   isActive: boolean
 }
 
-/** دوره بدهی هر خانوار — فقط از joined_at به بعد ساخته می‌شود */
+/** One due period for a household (only on/after joined_at). */
 export interface DuePeriod {
   id: number
   userId: number
@@ -88,16 +158,22 @@ export interface DuePeriod {
   status: DueStatus
 }
 
+export type MonthPaymentStatus = 'paid' | 'partial' | 'unpaid' | 'no_period' | 'not_eligible'
+
 export interface HouseholdPerformance {
   user: User
-  /** جمع واریزی‌های تایید‌شده صندوق محل (از تاریخ عضویت) */
+  /** Sum of approved place-fund payments since joined_at. */
   totalPaid: number
-  /** جمع مانده بدهی دوره‌های محل */
+  /** Sum of unpaid/partial due period balances (place fund). */
   totalDebt: number
-  /** تعداد ماه‌های عوارض پرداخت‌نشده */
+  /** Count of unpaid monthly due periods. */
   monthsBehind: number
-  /** تعداد دوره‌های پرداخت‌نشده (هر نوع) */
+  /** Count of unpaid/partial due periods (any type). */
   unpaidPeriodsCount: number
+  /** Set when API is queried with a Jalali month (period=YYYY-MM). */
+  monthStatus?: MonthPaymentStatus
+  monthAmountDue?: number
+  monthAmountPaid?: number
 }
 
 export interface VillagePerformanceStats {
@@ -105,4 +181,26 @@ export interface VillagePerformanceStats {
   debtorCount: number
   totalPaid: number
   totalDebt: number
+}
+
+export interface MonthlyPerformanceStats {
+  householdCount: number
+  paidCount: number
+  unpaidCount: number
+  partialCount: number
+  notEligibleCount: number
+  monthlyAmount: number
+}
+
+export interface PerformanceListResponse {
+  mode?: 'monthly' | 'summary'
+  period?: string
+  stats: VillagePerformanceStats | MonthlyPerformanceStats
+  households: HouseholdPerformance[]
+}
+
+export function isMonthlyPerformanceStats(
+  stats: VillagePerformanceStats | MonthlyPerformanceStats,
+): stats is MonthlyPerformanceStats {
+  return 'paidCount' in stats
 }

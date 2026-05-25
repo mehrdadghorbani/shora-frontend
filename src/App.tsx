@@ -19,6 +19,7 @@ import { HouseholdsPage } from "./pages/council/HouseholdsPage";
 import { HouseholdFormPage } from "./pages/council/HouseholdFormPage";
 import { ExpensesPage } from "./pages/council/ExpensesPage";
 import { ExpenseCreatePage, IncomeCreatePage } from "./pages/council/FormsPage";
+import { IncomeDetailPage } from "./pages/council/IncomeDetailPage";
 import { SettingsPage } from "./pages/council/SettingsPage";
 import type { ReactNode } from "react";
 import type { Role } from "./types";
@@ -27,9 +28,19 @@ import {
   CouncilAnnouncementsPage,
 } from "./pages/council/CouncilAnnouncementsPage";
 import { CouncilPaymentCreatePage } from "./pages/council/CouncilPaymentCreatePage";
+import { UserGroupsPage } from "./pages/council/UserGroupsPage";
+import { UserGroupFormPage } from "./pages/council/UserGroupFormPage";
+import { UserGroupMembersPage } from "./pages/council/UserGroupMembersPage";
+
+import { SkeletonAuthScreen } from "./components/skeleton";
+
+function AuthLoading() {
+  return <SkeletonAuthScreen />;
+}
 
 function RequireAuth({ children, role }: { children: ReactNode; role?: Role }) {
-  const { user, role: userRole } = useAuth();
+  const { user, role: userRole, loading } = useAuth();
+  if (loading) return <AuthLoading />;
   if (!user) return <Navigate to="/login" replace />;
   if (role && userRole !== role) {
     return <Navigate to={userRole === "council" ? "/council" : "/"} replace />;
@@ -198,6 +209,14 @@ function AppRoutes() {
           }
         />
         <Route
+          path="/council/incomes/:id"
+          element={
+            <RequireAuth role="council">
+              <IncomeDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route
           path="/council/announcements"
           element={
             <RequireAuth role="council">
@@ -218,6 +237,38 @@ function AppRoutes() {
           element={
             <RequireAuth role="council">
               <SettingsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/council/user-groups"
+          element={
+            <RequireAuth role="council">
+              <UserGroupsPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/council/user-groups/new"
+          element={
+            <RequireAuth role="council">
+              <UserGroupFormPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/council/user-groups/:id/edit"
+          element={
+            <RequireAuth role="council">
+              <UserGroupFormPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="/council/user-groups/:id/members"
+          element={
+            <RequireAuth role="council">
+              <UserGroupMembersPage />
             </RequireAuth>
           }
         />
